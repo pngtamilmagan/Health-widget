@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Check Widget</title>
+    <style>
+        body { margin: 0; padding: 10px; font-family: 'Segoe UI', sans-serif; background-color: transparent; }
+        
+        /* Box Style */
+        .box { background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); max-width: 600px; margin: 0 auto; }
+        
+        /* Header */
+        h3 { margin: 0 0 5px 0; color: #333; font-size: 1.2rem; }
+        .badge { background: #f0fdf4; color: #166534; padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; border: 1px solid #dcfce7; font-weight: bold; }
+        
+        /* Inputs */
+        .row { display: flex; gap: 10px; margin-bottom: 15px; }
+        .col { flex: 1; display: flex; flex-direction: column; }
+        label { font-size: 0.85rem; color: #555; margin-bottom: 5px; }
+        
+        /* Input Fields */
+        input, select { 
+            padding: 10px; border: 1px solid #ccc; border-radius: 8px; width: 100%; box-sizing: border-box; font-size: 16px; outline: none; transition: 0.2s;
+        }
+        input:focus, select:focus { border-color: #a855f7; box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.2); }
+        
+        /* Combined Unit Inputs */
+        .group { display: flex; }
+        .has-unit { border-radius: 8px 0 0 8px; border-right: none; }
+        .unit { background: #f9f9f9; border: 1px solid #ccc; border-radius: 0 8px 8px 0; padding: 0 5px; font-size: 0.85rem; cursor: pointer; width: auto; min-width: 75px; }
+        
+        /* Buttons */
+        .btns { display: flex; gap: 10px; margin-top: 15px; }
+        .btn-go { flex: 2; background: #111; color: #fff; padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1rem; }
+        .btn-clr { flex: 1; background: #fff; border: 1px solid #ccc; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        .btn-go:hover { opacity: 0.9; } .btn-clr:hover { background: #f5f5f5; }
+        
+        /* Results Area */
+        #res { 
+            margin-top: 20px; 
+            max-height: 400px; 
+            overflow-y: auto; /* Scrollbar inside if needed */
+            padding-right: 5px;
+        }
+        /* Custom Scrollbar */
+        #res::-webkit-scrollbar { width: 6px; }
+        #res::-webkit-scrollbar-track { background: #f1f1f1; }
+        #res::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+        
+        .res-row { border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 10px; }
+        .res-lbl { font-size: 0.75rem; color: #999; text-transform: uppercase; display: block; margin-bottom: 4px; }
+        .tag { display: inline-block; padding: 4px 10px; border-radius: 15px; font-size: 0.9rem; font-weight: bold; }
+        
+        /* Status Colors */
+        .ok { background: #dcfce7; color: #166534; }
+        .warn { background: #fef9c3; color: #854d0e; }
+        .bad { background: #fee2e2; color: #991b1b; }
+        .wait { background: #f3f4f6; color: #666; }
+        
+        @media (max-width: 480px) { .row { flex-direction: column; gap: 10px; } }
+    </style>
+</head>
+<body>
+
+<div class="box">
+    <div style="border-bottom:1px solid #eee; margin-bottom:15px; padding-bottom:10px;">
+        <h3>Self Health Check</h3>
+        <span class="badge">Fast Load ⚡</span>
+    </div>
+    
+    <div class="row">
+        <div class="col"><label>Weight (kg)*</label><input type="number" id="w" placeholder="72.5"></div>
+        <div class="col"><label>Height (cm)*</label><input type="number" id="h" placeholder="170"></div>
+    </div>
+    <div class="row">
+        <div class="col"><label>Age</label><input type="number" id="age" placeholder="35"></div>
+        <div class="col"><label>Gender</label><select id="gen"><option value="m">Male</option><option value="f">Female</option></select></div>
+    </div>
+
+    <div class="row">
+        <div class="col"><label>BP Systolic (Top)</label><input type="number" id="bps" placeholder="120"></div>
+        <div class="col"><label>BP Diastolic (Bot)</label><input type="number" id="bpd" placeholder="80"></div>
+    </div>
+
+    <div class="row">
+        <div class="col">
+            <label>Blood Sugar</label>
+            <div class="group">
+                <input type="number" id="sug" class="has-unit" placeholder="Opt.">
+                <select id="sug_u" class="unit"><option value="mmol">mmol/L</option><option value="mg">mg/dL</option></select>
+            </div>
+        </div>
+        <div class="col">
+            <label>Cholesterol</label>
+            <div class="group">
+                <input type="number" id="chol" class="has-unit" placeholder="Opt.">
+                <select id="chol_u" class="unit"><option value="mmol">mmol/L</option><option value="mg">mg/dL</option></select>
+            </div>
+        </div>
+    </div>
+    
+    <div class="btns">
+        <button class="btn-go" onclick="calc()">Calculate Result</button>
+        <button class="btn-clr" onclick="rst()">Reset</button>
+    </div>
+
+    <div id="res">
+        <span class="tag wait">Waiting...</span>
+        <p style="color:#777; margin-top:5px; font-size:0.9rem;">Enter details above to see results.</p>
+    </div>
+</div>
+
+<script>
+function calc() {
+    var w = parseFloat(document.getElementById('w').value);
+    var h = parseFloat(document.getElementById('h').value);
+    var bps = parseFloat(document.getElementById('bps').value);
+    var bpd = parseFloat(document.getElementById('bpd').value);
+    var sug = parseFloat(document.getElementById('sug').value);
+    var sugU = document.getElementById('sug_u').value;
+    var chol = parseFloat(document.getElementById('chol').value);
+    var cholU = document.getElementById('chol_u').value;
+    
+    var html = "";
+    
+    // 1. BMI
+    if(w && h) {
+        var hm = h/100;
+        var bmi = (w/(hm*hm)).toFixed(1);
+        var c="ok", t="Normal", m="Healthy weight.";
+        if(bmi<18.5){c="warn";t="Underweight";m="BMI is Low.";}
+        else if(bmi>=25 && bmi<29.9){c="warn";t="Overweight";m="Manage diet.";}
+        else if(bmi>=30){c="bad";t="Obese";m="Consult doctor.";}
+        html += '<div class="res-row"><span class="res-lbl">BMI</span><span class="tag '+c+'">'+t+' ('+bmi+')</span><br><small>'+m+'</small></div>';
+    } else { alert("Please enter Weight and Height"); return; }
+    
+    // 2. BP (With Low Check)
+    if(bps && bpd) {
+        var c="ok", t="Normal BP", m="Healthy range.";
+        if(bps>=140 || bpd>=90){c="bad";t="High BP (Stage 2)";m="Consult doctor immediately.";}
+        else if(bps>=120 || bpd>=80){c="warn";t="Elevated BP";m="Monitor regularly.";}
+        else if(bps<90 || bpd<60){c="warn";t="Low BP (Hypotension)";m="Below normal range.";}
+        html += '<div class="res-row"><span class="res-lbl">Blood Pressure</span><span class="tag '+c+'">'+t+' ('+bps+'/'+bpd+')</span><br><small>'+m+'</small></div>';
+    }
+    
+    // 3. Sugar
+    if(sug) {
+        var c="ok", t="Normal Sugar";
+        // Convert to mg/dL for checking (1 mmol = 18 mg)
+        var val = (sugU==='mmol') ? sug*18 : sug; 
+        
+        if(val>=200){c="bad";t="Very High";}
+        else if(val>=140){c="warn";t="High";}
+        else if(val<70){c="warn";t="Low Sugar (Hypoglycemia)";}
+        
+        html += '<div class="res-row"><span class="res-lbl">Blood Sugar</span><span class="tag '+c+'">'+t+' ('+sug+' '+sugU+')</span></div>';
+    }
+    
+    // 4. Cholesterol
+    if(chol) {
+        var c="ok", t="Normal Chol.";
+        // Convert to mg/dL for checking (1 mmol = 38.67 mg)
+        var val = (cholU==='mmol') ? chol*38.67 : chol;
+        
+        if(val>240){c="bad";t="Very High";}
+        else if(val>200){c="warn";t="High";}
+        
+        html += '<div class="res-row"><span class="res-lbl">Cholesterol</span><span class="tag '+c+'">'+t+' ('+chol+' '+cholU+')</span></div>';
+    }
+    
+    document.getElementById('res').innerHTML = html;
+}
+
+function rst() {
+    document.querySelectorAll('input').forEach(i => i.value = '');
+    document.getElementById('res').innerHTML = '<span class="tag wait">Waiting...</span><p style="color:#777; margin-top:5px; font-size:0.9rem;">Enter details above to see results.</p>';
+}
+</script>
+
+</body>
+</html>
